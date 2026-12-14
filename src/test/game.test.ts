@@ -81,6 +81,32 @@ describe("Colisiones (HU-03)", () => {
     expect(bullet.active).toBe(false);
   });
 
+  it("resuelve varios impactos independientes en la misma actualización", () => {
+    const player = startedManager().state.player;
+    const bullets = BulletController.createPlayerShots({ ...player, tripleMs: 1 }, 600);
+    expect(bullets).toHaveLength(3);
+
+    // Separa los dos primeros proyectiles para que cada uno alcance un enemigo distinto.
+    const firstBullet = bullets[0];
+    const secondBullet = bullets[1];
+    if (!firstBullet || !secondBullet) throw new Error("faltan proyectiles");
+    secondBullet.x = firstBullet.x + 60;
+
+    const firstEnemy = enemyAt("BASIC", firstBullet.x - 5, firstBullet.y - 5);
+    const secondEnemy = enemyAt("BASIC", secondBullet.x - 5, secondBullet.y - 5);
+    const result = CollisionController.bulletsVsEnemies(
+      [firstBullet, secondBullet],
+      [firstEnemy, secondEnemy],
+    );
+
+    expect(result.hits).toBe(2);
+    expect(result.destroyed).toEqual([firstEnemy, secondEnemy]);
+    expect(firstEnemy.active).toBe(false);
+    expect(secondEnemy.active).toBe(false);
+    expect(firstBullet.active).toBe(false);
+    expect(secondBullet.active).toBe(false);
+  });
+
   it("un enemigo resistente necesita tantos impactos como su resistencia", () => {
     const tank = enemyAt("TANK", 100, 100);
     for (let hit = 1; hit <= ENEMY_SPECS.TANK.hp; hit++) {
